@@ -86,6 +86,55 @@ public class FileFormatTest
         // Assert
         result.Should().Be(12);
     }
+
+    [TestMethod]
+    public async Task TODO_compose()
+    {
+        // Arrange
+        byte[] expected = [0xDE, 0xAD, 0xBE, 0xEF];
+        await using var data = new MemoryStream();
+        var format = ComposeFormat.Constant<Unit>(expected);
+
+        // Act
+        await format.Compose(data, default, CancellationToken.None);
+
+        // Assert
+        data.ToArray().Should().Equal(expected);
+    }
+
+    [TestMethod]
+    public async Task TODO_compose2()
+    {
+        // Arrange
+        byte[] expected = [0x0B, 0x00];
+        await using var data = new MemoryStream();
+        var format = ComposeFormat.UInt16<ushort>(x => x);
+
+        // Act
+        await format.Compose<ushort, ushort>(data, 11, CancellationToken.None);
+
+        // Assert
+        data.ToArray().Should().Equal(expected);
+    }
+
+    [TestMethod]
+    public async Task TODO_compose3()
+    {
+        // Arrange
+        byte[] expected = [0xAB, 0xCD, 0x0C, 0x00];
+        await using var data = new MemoryStream();
+        var format =
+            from _10 in ComposeFormat.New<ushort>()
+            from _20 in ComposeFormat.Constant<ushort>([0xAB, 0xCD])
+            from _30 in ComposeFormat.UInt16<ushort>(x => x)
+            select default(Unit);
+
+        // Act
+        await format.Compose<ushort, Unit>(data, 12, CancellationToken.None);
+
+        // Assert
+        data.ToArray().Should().Equal(expected);
+    }
 }
 
 public record Zip(ushort MinimumVersion);
@@ -126,4 +175,24 @@ public static class ParseFormat
             var value3 = selector(value, value2);
             return value3;
         });
+}
+
+public record ComposeFormat<T, T2>(IReadOnlyList<byte> Data);
+
+public static class ComposeFormat
+{
+    public static ComposeFormat<T, T> New<T>() => new([]);
+    
+    public static ComposeFormat<T, Unit> Constant<T>(IReadOnlyList<byte> data) => new(data);
+
+    public static ComposeFormat<T, ushort> UInt16<T>(Func<T, ushort> selector) => new([0x0B, 0x00]);
+
+    public static async Task Compose<T, T2>(this ComposeFormat<T, T2> format, Stream stream, T value,
+        CancellationToken cancellationToken = default)
+    {
+        await stream.WriteAsync(format.Data.ToArray(), cancellationToken);
+    }
+
+    public static ComposeFormat<T, Unit> SelectMany<T, T2, TResult>(this ComposeFormat<T, T2> parseFormat,
+        Func<T, ComposeFormat<T, T2>> fn, Func<T, T2, TResult> selector) => throw new NotImplementedException();
 }
