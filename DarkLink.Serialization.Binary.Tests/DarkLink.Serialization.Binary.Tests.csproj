@@ -25,4 +25,9 @@
       <ProjectReference Include="..\DarkLink.Serialization.Binary\DarkLink.Serialization.Binary.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+      <None Remove="Assets\simple.zip" />
+      <EmbeddedResource Include="Assets\simple.zip" />
+    </ItemGroup>
+
 </Project>
